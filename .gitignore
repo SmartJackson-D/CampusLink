@@ -1,0 +1,14 @@
+# Local router state and development output
+vault
+account
+portal.json
+timing.json
+.sealed-*
+*.log
+*.bak
+*.key
+.env*
+/campuslink
+*.test
+__pycache__/
+.DS_Store
