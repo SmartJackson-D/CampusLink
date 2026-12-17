@@ -6,14 +6,156 @@
 
 安装包内有已编译的 Linux ARM64 程序、LuCI 页面、Windows 安装助手和中文说明。使用者无需编译或编辑源码。
 
+[查认证参数](#查询认证参数) · [Windows 菜单](#windows-安装助手) · [LuCI 网页](#luci-网页配置) · [SSH 逐步配置](#通过-ssh-单独配置) · [忘记解锁密码](#忘记解锁密码怎么办)
+
 ## 开始使用
 
-1. 在路由器上执行 `uname -m`，确认结果是 `aarch64`。需安装 LuCI、rpcd、ubus、procd、curl 和 sha256sum，并留出至少 4 MiB 可写空间。
-2. 解压安装包。Windows 用户运行 `CampusLink.cmd`，填写自己路由器的地址与 SSH 端口，选 1。其他系统可按[手动安装步骤](INSTALL.md)上传包内的 tar.gz。
-3. 使用可信 HTTPS 打开 LuCI 的 **服务 → 校园网重连**。保存认证网关、AC ID 和账号后缀，点「立即检测」确认能识别网络。
-4. 选择「设置账号」，填写校园网账号、密码和独立解锁密码。点「加密保存并启动」。服务或路由器重启后需要手动解锁一次。
+1. 确认路由器运行 ARM64 OpenWrt，执行 `uname -m` 应显示 `aarch64`。需有 LuCI、rpcd、ubus、procd、curl 和 sha256sum，至少留出 4 MiB 可写空间。
+2. 先查本线路的**认证网关、AC ID 和账号后缀**。Windows 用户可以用下方菜单完成安装和配置。使用其他系统请先按[手动安装步骤](INSTALL.md#手动安装)安装。
+3. 安装后从 Windows 助手、LuCI 网页、SSH 中任选一种方式配置一次。重启后只需解锁。
 
-只使用 SSH 也可完成设置。依次运行 `campuslink configure`、`campuslink check`、`campuslink encrypted-setup`。重启后运行 `campuslink unlock` 即可。
+> **已安装旧版？** 1.3.0 安装器遇到其他版本会停止。1.2.x 及更早版本的加密账号无法直接迁移。旧版正常运行时可以继续用。卸载会删除账号和设置，请先确认仍知道校园网账号和密码。
+
+| 什么时候提示输入密码 | 应该输入什么 |
+| --- | --- |
+| 连接路由器时的 `root@…'s password` | 路由器 root 密码 |
+| 设置账号时的 `Campus password` | 在学校上网认证页使用的密码 |
+| 设置或解锁时的 `Unlock phrase` | 自己为 CampusLink 单独设置的解锁密码 |
+
+## 查询认证参数
+
+先让电脑连上路由器要使用的校园网线路，打开学校官方上网认证页。不同校区、有线和无线接入、不同运营商的参数可能不同。已联网时可以先查看地址栏和学校的上网指南，无需特意注销。
+
+假设认证页跳转到 `http://10.12.34.56:8080/srun_portal_pc?ac_id=17&theme=demo`，选择运营商后，登录请求里的 `username` 为 `student01@isp`。**以下数据均为虚构示例，请按自己的线路填写。**
+
+| 插件字段 | 从哪里找 | 示例填法 |
+| --- | --- | --- |
+| 认证网关 `Portal origin` | 取认证服务的协议、内网 IPv4 地址和端口（如有）。去掉路径、问号和后面的参数 | `http://10.12.34.56:8080` |
+| 接入编号 `AC ID` | 找网址或登录请求中的 `ac_id`，只填等号后的 1–8 位数字 | `17` |
+| 账号后缀 `Account suffix` | 查看学校给出的运营商后缀，或看登录请求中账号末尾从 `@` 开始的部分。后缀限 `@` 加 1–48 位英文字母、数字、点、下划线或短横线，无后缀留空 | `@isp` |
+| 校园网账号 `Account` | 填去掉后缀的账号。插件会自动拼接后缀 | `student01` |
+
+**地址栏里没有参数，或者网页只有「移动登录」「电信登录」按钮怎么办？**
+
+1. 在电脑的 Edge 或 Chrome 打开学校认证页，按 `F12`，选择「网络（Network）」，勾选「保留日志（Preserve log）」。
+2. 在下次正常登录时选择自己的运营商。用筛选框找 `srun_portal`，点开包含 `action=login` 的请求。只查看自己账号的请求。
+3. 在「标头（Headers）」中查看请求 URL，取 `/cgi-bin/srun_portal` 前的部分作为网关。在「负载 / 有效负载（Payload）」的查询参数或表单数据里找 `ac_id` 和 `username`。若显示 `%40`，解码后是 `@`。可参考 [Edge 网络面板说明](https://learn.microsoft.com/zh-cn/microsoft-edge/devtools/network/reference)。
+4. 如果网址与请求指向不同服务，向学校网络中心确认官方认证网关。仅有域名、看不到相关字段或账号格式不同，也请先确认兼容性。切勿凭运营商名称猜后缀，或把域名自行换成解析出的 IP。
+
+> 只记下网关、AC ID 和账号后缀。完整请求可能包含账号、认证数据或会话信息，请勿分享请求链接、HAR 文件、复制的 cURL 命令或未遮挡的截图。查看完可以清空网络面板。
+
+## Windows 安装助手
+
+完整解压 ZIP，保留 `CampusLink.cmd` 和 `campuslink-arm64.tar.gz` 在同一目录。需要 Windows PowerShell 和 OpenSSH 客户端。双击 `CampusLink.cmd`，在 `OpenWrt router IPv4 address` 输入**路由器管理 IP**，省略协议和路径。`SSH port [22]` 使用默认端口时直接回车。
+
+**首次使用按 1 → 2 → 3 → 4 操作，已安装 1.3.0 且还没配置时从 2 开始。** 每个菜单操作都会重新连接 SSH。首次连接先核实路由器主机指纹。看到 `root@…'s password` 时输入路由器 root 密码，输入时屏幕不显示字符。
+
+| 选项 | 用途 | 具体操作 |
+| --- | --- | --- |
+| `1 Install` | 安装 | 等待 `CampusLink 1.3.0 OK`。如提示检测到旧版，先阅读迁移说明 |
+| `2 Configure portal` | 设置认证参数 | 依次填网关、AC ID、后缀，核对后输入大写 `SAVE`。这一步不用填校园网密码 |
+| `3 Check network` | 查询认证状态 | 查看 `code`。已在同一线路登录的用户通常看到 `online` |
+| `4 Set account` | 加密保存并开启 | 依次输入不含后缀的账号、两次校园网密码、两次独立解锁密码。看到 `ENCRYPTED OK` 和 `UNLOCKED` 即完成 |
+| `5 Unlock` / `6 Lock` | 解锁或暂停 | 重启后用 5 输入解锁密码。6 暂停自动重连，保留当前上网会话 |
+| `7 Status` / `8 History` | 查看状态或记录 | 7 查看 `active` 是否为 `true`，8 查看自动登录尝试及结果 |
+| `9 Remove` | 卸载 | 确认后删除插件、账号和设置。忘记解锁密码时不要选此项 |
+| `0 Exit` | 退出助手 | 路由器继续运行，电脑可以关机 |
+
+`Permission denied, please try again` 表示 SSH 登录未通过，请检查路由器账号和密码。看到 `Portal origin` 说明已进入认证参数配置。
+
+## LuCI 网页配置
+
+LuCI 是 OpenWrt 的网页管理后台。安装插件后重新登录并刷新页面。若浏览器提示证书不可信，请改用 SSH 或 Windows 助手。
+
+1. 通过可信 HTTPS 进入 **服务 → 校园网重连**。在「认证设置」填入网关、AC ID 和账号后缀，点「保存认证设置」。
+2. 点「立即检测」。已在当前线路登录时应看到「校园网已认证」。若显示「无法确认网络状态」，先核对网关地址和线路。
+3. 点「设置账号」，填写不含后缀的账号、两次校园网密码和两次独立解锁密码。解锁密码需 14–128 位可打印 ASCII 字符，可含空格。
+4. 点「加密保存并启动」。看到「自动重连已开启」即可关闭页面。服务或路由器重启后，点「解锁并启动」并输入解锁密码。
+
+## 通过 SSH 单独配置
+
+适合已安装 1.3.0、希望全程使用终端的用户。Windows 助手和 LuCI 与下列命令共用同一份配置，选一种方式即可。**每次执行一条命令，等交互提示完成后再执行下一条。**
+
+### 1. 连接 OpenWrt
+
+若已登录路由器，直接从第 2 步开始。否则在电脑终端执行下面的命令。将示例 IP 和端口换成自己的路由器管理地址和 SSH 端口。首次连接先核对主机指纹，按提示输入路由器 root 密码。
+
+```sh
+ssh -p 22 root@192.168.8.1
+```
+
+看到路由器的命令提示符后，在这个 SSH 会话里执行其余命令。全程无需把密码写进命令行。
+
+### 2. 保存认证参数
+
+```sh
+campuslink configure
+```
+
+看到 `HTTP does not verify the server` 是对 HTTP 网关的安全提示。仅使用已核实的学校官方地址，支持可信 HTTPS 时优先使用。按以下顺序逐项输入，每项按回车确认。
+
+| 终端提示 | 应输入的内容 |
+| --- | --- |
+| `Portal origin` | 上文查到的学校认证网关（与路由器管理 IP 分开填写），保留 `http://` 或 `https://`，不要带登录路径 |
+| `AC ID (digits)` | 当前线路的 `ac_id` 数字 |
+| `Account suffix` | 包含 `@` 的完整后缀，无后缀直接回车 |
+| `Type SAVE to confirm` | 核对屏幕上显示的三项参数，确认无误后输入大写 `SAVE` |
+
+看到 `Portal settings saved` 表示已保存。可用 `campuslink profile` 复核，注意不要公开输出。若提示 `Gateway changes are blocked while an account is stored`，已有账号绑定了参数。只想解锁时请直接执行 `campuslink unlock`。
+
+### 3. 检查认证状态
+
+```sh
+campuslink check
+```
+
+看返回内容中的 `code`。这一步只查当前状态，不能验证账号、密码或运营商后缀是否正确。
+
+| `code` | 含义和下一步 |
+| --- | --- |
+| `online` | 网关报告已认证，可继续设置账号 |
+| `offline` | 网关报告未认证。确认连接的是目标线路后可继续 |
+| `missing_ip` | 暂未取得有效内网地址，先检查路由器上联和地址分配 |
+| `settings` / `unknown` | 参数未配置或无法识别网关。核对 `campuslink profile` 和认证地址，排查线路或代理影响 |
+| `limited` | 网关限制查询频率，稍后再试 |
+
+### 4. 加密保存账号并启动
+
+```sh
+campuslink encrypted-setup
+```
+
+输入时屏幕不显示字符，按提示依次输入以下五项。
+
+1. `Account` 填校园网账号，不含后缀。允许 1–24 位英文字母、数字、点、下划线或短横线。
+2. `Campus password` 填学校上网密码，支持 1–128 位可打印 ASCII 字符。
+3. `Repeat campus password` 再输入一次校园网密码。
+4. `New unlock phrase` 设置独立的解锁密码，使用 14–128 位可打印 ASCII 字符，可含空格。不要与账号、校园网密码或路由器密码相同。
+5. `Repeat unlock phrase` 再输入一次解锁密码。
+
+看到 `ENCRYPTED OK` 和 `UNLOCKED - auto reconnect ON` 后，运行 `campuslink status`。`"active":true` 表示自动重连已开启，可以退出 SSH。要确认实际登录结果，可在下次自然掉线后运行 `campuslink history` 查看记录。
+
+### 5. 重启后恢复自动重连
+
+路由器或服务重启后，重新连接 SSH，执行下面的命令，输入第 4 步设置的解锁密码即可。
+
+```sh
+campuslink unlock
+```
+
+无需重新配置网关或账号。手动暂停可用 `campuslink lock`，不会注销当前校园网会话。
+
+## 忘记解锁密码怎么办
+
+**原解锁密码无法找回。只要还知道校园网账号和校园网密码，就能重新加密保存，无需旧解锁密码或卸载插件。** 如果忘记的是校园网密码，请先通过学校或运营商的官方渠道重置。
+
+| 操作入口 | 更换解锁密码的步骤 |
+| --- | --- |
+| Windows 助手 | 已解锁时先选 `6 Lock`，再选 `4 Set account`。出现替换提示时输入大写 `REPLACE` |
+| SSH | 已解锁时先执行 `campuslink lock`，再执行 `campuslink encrypted-setup`。看到 `Type REPLACE to continue` 时输入 `REPLACE` |
+| LuCI 网页 | 在可信 HTTPS 后台打开「服务 → 校园网重连」。已解锁时先点「上锁并暂停」，再点「更换账号或解锁密码」并确认 |
+
+重新输入不含后缀的账号、两次校园网密码和两次新解锁密码。保存成功后，旧加密账号会被替换，认证网关、AC ID、后缀和检测设置都会保留。仅更换解锁密码时，**不用清除账号，也不要选 `9 Remove`**。
 
 ## 后台可以调整什么
 
