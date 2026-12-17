@@ -1,0 +1,31 @@
+{
+  "luci-app-campuslink": {
+    "description": "校园网重连状态与开关",
+    "read": {
+      "ubus": {
+        "campuslink": [
+          "status",
+          "check",
+          "history"
+        ]
+      }
+    },
+    "write": {
+      "ubus": {
+        "campuslink": [
+          "timing",
+          "clearlog",
+          "stop",
+          "prepare",
+          "first",
+          "unlock",
+          "enroll",
+          "profile",
+          "gateway",
+          "forget",
+          "replace"
+        ]
+      }
+    }
+  }
+}

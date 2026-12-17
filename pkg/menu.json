@@ -1,0 +1,7 @@
+{
+ "admin/services/campuslink":{
+  "title":"校园网重连","order":72,
+  "action":{"type":"view","path":"campuslink"},
+  "depends":{"acl":["luci-app-campuslink"]}
+ }
+}
