@@ -284,7 +284,7 @@ return view.extend({
  }
  show(initial);
  poll.add(function(){if(!busy)return statusCall().then(function(s){if(!busy)show(s);});},10);
- return E('div',{},[E('h2',{},'校园网重连'),E('p',{},'CampusLink · SRun　/　v1.3.0'),panel,profilePanel,timingPanel,logPanel,
+ return E('div',{},[E('h2',{},'校园网重连'),E('p',{},'CampusLink · SRun　/　v1.3.1'),panel,profilePanel,timingPanel,logPanel,
  E('p',{},'本机保存加密账号。请记好解锁密码，遗忘后需要重新配置。关闭浏览器不会上锁。')]);
  },
  handleSaveApply:null,handleSave:null,handleReset:null
