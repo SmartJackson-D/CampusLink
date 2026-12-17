@@ -2,7 +2,7 @@
 
 为 ARM64 OpenWrt 路由器提供的深澜 SRun 校园网自动重连插件。路由器会在确认账号下线后尝试重新认证。电脑和手机都可以关闭管理页面。
 
-**[下载 CampusLink 1.3.0 ARM64 安装包](downloads/CampusLink-1.3.0-arm64.zip?raw=1)**　·　[安装与使用说明](INSTALL.md)　·　[SHA-256 校验值](downloads/SHA256SUMS)
+**[下载 CampusLink 1.3.1 ARM64 安装包](downloads/CampusLink-1.3.1-arm64.zip?raw=1)**　·　[安装与使用说明](INSTALL.md)　·　[SHA-256 校验值](downloads/SHA256SUMS)
 
 安装包内有已编译的 Linux ARM64 程序、LuCI 页面、Windows 安装助手和中文说明。使用者无需编译或编辑源码。
 
@@ -14,7 +14,13 @@
 2. 先查本线路的**认证网关、AC ID 和账号后缀**。Windows 用户可以用下方菜单完成安装和配置。使用其他系统请先按[手动安装步骤](INSTALL.md#手动安装)安装。
 3. 安装后从 Windows 助手、LuCI 网页、SSH 中任选一种方式配置一次。重启后只需解锁。
 
-> **已安装旧版？** 1.3.0 安装器遇到其他版本会停止。1.2.x 及更早版本的加密账号无法直接迁移。旧版正常运行时可以继续用。卸载会删除账号和设置，请先确认仍知道校园网账号和密码。
+## 从 1.3.0 升级
+
+1. 下载并完整解压 **1.3.1**。打开新目录里的 `CampusLink.cmd`，选 **1 Install/Upgrade**。只替换电脑上的助手不会更新路由器。也可以按手动安装步骤执行新版安装脚本。
+2. 看到 `CampusLink 1.3.1 OK` 后，已有加密账号的用户选 **5 Unlock**，输入原解锁密码，再选 **7 Status** 确认自动重连已开启。使用 SSH 时依次运行 `campuslink unlock` 和 `campuslink status`。
+3. 原加密账号、网关、AC ID、后缀和检测设置都会保留。升级会重启服务，内存中的登录历史会清空，LuCI 可能需要重新登录。
+
+**不要先选 9 卸载**，这会删除账号和设置。仅支持原版 1.3.0 ARM64 安装包原地升级。发现其他版本或修改过的旧文件时会停止，请保留旧安装并检查提示。1.2.x 及更早版本的账号文件不兼容。
 
 | 什么时候提示输入密码 | 应该输入什么 |
 | --- | --- |
@@ -48,18 +54,23 @@
 
 完整解压 ZIP，保留 `CampusLink.cmd` 和 `campuslink-arm64.tar.gz` 在同一目录。需要 Windows PowerShell 和 OpenSSH 客户端。双击 `CampusLink.cmd`，在 `OpenWrt router IPv4 address` 输入**路由器管理 IP**，省略协议和路径。`SSH port [22]` 使用默认端口时直接回车。
 
-**首次使用按 1 → 2 → 3 → 4 操作，已安装 1.3.0 且还没配置时从 2 开始。** 每个菜单操作都会重新连接 SSH。首次连接先核实路由器主机指纹。看到 `root@…'s password` 时输入路由器 root 密码，输入时屏幕不显示字符。
+**首次使用按 1 → 2 → 3 → 4 操作，已安装 1.3.1 且还没配置时从 2 开始。** 每个菜单操作都会重新连接 SSH。首次连接先核实路由器主机指纹。看到 `root@…'s password` 时输入路由器 root 密码，输入时屏幕不显示字符。
 
 | 选项 | 用途 | 具体操作 |
 | --- | --- | --- |
-| `1 Install` | 安装 | 等待 `CampusLink 1.3.0 OK`。如提示检测到旧版，先阅读迁移说明 |
+| `1 Install/Upgrade` | 安装或升级 | 等待 `CampusLink 1.3.1 OK`。如提示检测到旧版，先阅读迁移说明 |
 | `2 Configure portal` | 设置认证参数 | 依次填网关、AC ID、后缀，核对后输入大写 `SAVE`。这一步不用填校园网密码 |
-| `3 Check network` | 查询认证状态 | 查看 `code`。已在同一线路登录的用户通常看到 `online` |
+| `3 Check network` | 即时网络检测 | 立即向网关查询认证状态，显示结果和时间，不发起登录 |
 | `4 Set account` | 加密保存并开启 | 依次输入不含后缀的账号、两次校园网密码、两次独立解锁密码。看到 `ENCRYPTED OK` 和 `UNLOCKED` 即完成 |
 | `5 Unlock` / `6 Lock` | 解锁或暂停 | 重启后用 5 输入解锁密码。6 暂停自动重连，保留当前上网会话 |
-| `7 Status` / `8 History` | 查看状态或记录 | 7 查看 `active` 是否为 `true`，8 查看自动登录尝试及结果 |
+| `7 Status` | 运行状态 | 查看版本、网关配置状态、账号是否解锁、自动重连开关、最近检测与时间参数。不会重新检测 |
+| `8 History` | 自动登录历史 | 按时间倒序显示登录尝试、耗时和结果。没有尝试时显示「暂无自动登录记录」，保留条数为 0 时显示「登录记录已关闭」 |
 | `9 Remove` | 卸载 | 确认后删除插件、账号和设置。忘记解锁密码时不要选此项 |
 | `0 Exit` | 退出助手 | 路由器继续运行，电脑可以关机 |
+
+如果校园网已经在线，但插件还没有自动登录过，3 会显示「校园网已认证」，7 可以显示「自动重连已开启」，8 仍会显示「暂无自动登录记录」。日常检测和手动检测都不会产生登录记录。
+
+交互式 SSH 下，`campuslink check`、`campuslink status`、`campuslink history` 默认显示中文，时间末尾标注时区偏移。输出重定向或接入管道时默认返回 JSON。可加 `--text` 或 `--json` 指定格式，例如 `campuslink history --json`。LuCI 的 RPC 接口保持不变。
 
 `Permission denied, please try again` 表示 SSH 登录未通过，请检查路由器账号和密码。看到 `Portal origin` 说明已进入认证参数配置。
 
@@ -74,7 +85,7 @@ LuCI 是 OpenWrt 的网页管理后台。安装插件后重新登录并刷新页
 
 ## 通过 SSH 单独配置
 
-适合已安装 1.3.0、希望全程使用终端的用户。Windows 助手和 LuCI 与下列命令共用同一份配置，选一种方式即可。**每次执行一条命令，等交互提示完成后再执行下一条。**
+适合已安装 1.3.1、希望全程使用终端的用户。Windows 助手和 LuCI 与下列命令共用同一份配置，选一种方式即可。**每次执行一条命令，等交互提示完成后再执行下一条。**
 
 ### 1. 连接 OpenWrt
 
@@ -109,7 +120,7 @@ campuslink configure
 campuslink check
 ```
 
-看返回内容中的 `code`。这一步只查当前状态，不能验证账号、密码或运营商后缀是否正确。
+查看中文检测结果，括号内为状态码。这一步只查当前状态，不能验证账号、密码或运营商后缀是否正确。
 
 | `code` | 含义和下一步 |
 | --- | --- |
@@ -133,7 +144,7 @@ campuslink encrypted-setup
 4. `New unlock phrase` 设置独立的解锁密码，使用 14–128 位可打印 ASCII 字符，可含空格。不要与账号、校园网密码或路由器密码相同。
 5. `Repeat unlock phrase` 再输入一次解锁密码。
 
-看到 `ENCRYPTED OK` 和 `UNLOCKED - auto reconnect ON` 后，运行 `campuslink status`。`"active":true` 表示自动重连已开启，可以退出 SSH。要确认实际登录结果，可在下次自然掉线后运行 `campuslink history` 查看记录。
+看到 `ENCRYPTED OK` 和 `UNLOCKED - auto reconnect ON` 后，运行 `campuslink status`。确认「自动重连」显示「已开启」后，可以退出 SSH。要确认实际登录结果，可在下次自然掉线后运行 `campuslink history` 查看记录。
 
 ### 5. 重启后恢复自动重连
 
@@ -175,7 +186,7 @@ campuslink unlock
 - 当前版本面向采用 SRBX1 的兼容 SRun 网关，要求网关和客户端使用内网 IPv4。不同认证系统、域名网关、短信和验证码流程可能不兼容。
 - 账号和校园网密码仅在路由器本地加密保存，使用 AES-256-GCM 和 PBKDF2-HMAC-SHA256。网页使用浏览器 Web Crypto。更换认证参数前须清除旧账号并重新录入。
 - 网关、AC ID、后缀和检测参数是本地普通配置。使用 HTTP 认证网关时，网关链路没有 TLS 保护。只在可信网络中使用本人获准使用的账号。
-- 本版用于全新安装。安装器不会覆盖其他版本。旧版凭据格式不兼容，请先阅读[迁移与维护说明](INSTALL.md)。
+- 升级与卸载前请阅读[安装与维护说明](INSTALL.md)。
 
 ## 开发与验证
 

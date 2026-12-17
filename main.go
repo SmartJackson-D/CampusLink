@@ -156,7 +156,12 @@ func run() int {
 		fmt.Println(`{"profile":{},"gateway":{"origin":"","ac_id":"","suffix":""},"forget":{"confirm":""},"replace":{},"timing":{"interval":0,"confirm":0,"cooldown":0,"keep":0},"history":{},"clearlog":{},"status":{},"check":{},"stop":{},"prepare":{},"first":{},"unlock":{"box":""},"enroll":{"box":""}}`)
 		return 0
 	}
+	query, text := queryArgs(os.Args[1:], terminalOutput(os.Stdout.Fd()))
 	if !safeDirs() {
+		if text {
+			printQuery(os.Stdout, query, report{Result: "storage"})
+			return 1
+		}
 		fmt.Println(`{"result":"storage"}`)
 		return 1
 	}
@@ -169,6 +174,8 @@ func run() int {
 			fmt.Println(`{"result":"bad"}`)
 			return 0
 		}
+	} else if query != 0 {
+		op = query
 	} else if len(os.Args) == 2 {
 		switch os.Args[1] {
 		case "profile":
@@ -188,12 +195,6 @@ func run() int {
 				return 1
 			}
 			return 0
-		case "history":
-			op = 'H'
-		case "status":
-			op = 's'
-		case "check":
-			op = 'c'
 		case "lock", "stop":
 			op = 'l'
 		case "clear":
@@ -202,6 +203,7 @@ func run() int {
 	}
 	if op == 0 {
 		fmt.Println("campuslink: configure | profile | status | history | check | encrypted-setup | unlock | lock | clear")
+		fmt.Println("check, status, history: [--text | --json]")
 		return 2
 	}
 	payload, code := rpcPayload(op, os.Stdin)
@@ -210,7 +212,11 @@ func run() int {
 		return 0
 	}
 	r := exchange(op, payload)
-	json.NewEncoder(os.Stdout).Encode(r)
+	if text {
+		printQuery(os.Stdout, op, r)
+	} else {
+		json.NewEncoder(os.Stdout).Encode(r)
+	}
 	if !rpc && r.Result != "ok" {
 		return 1
 	}

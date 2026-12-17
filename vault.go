@@ -15,7 +15,7 @@ import (
 var flash = "/etc/campuslink"
 var ram = "/tmp/campuslink"
 
-const version = "1.3.0"
+const version = "1.3.1"
 const magic = "CLVAULT2"
 const saltEnd = len(magic) + 16
 const headLen = saltEnd + 12

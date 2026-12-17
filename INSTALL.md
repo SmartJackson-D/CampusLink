@@ -1,4 +1,4 @@
-# CampusLink 1.3.0 安装与使用
+# CampusLink 1.3.1 安装与使用
 
 适用于 Linux ARM64（aarch64）架构的 OpenWrt。安装包已编译，下载后直接解压使用。只在获准使用的网络中登录自己的账号。
 
@@ -8,8 +8,15 @@
 
 - SSH 登录路由器，执行 `uname -m` 应显示 `aarch64`。需要 LuCI、rpcd 可执行插件支持、procd、ubus、curl（位于 /usr/bin/curl）、sha256sum。根文件系统需要至少 4 MiB 可写空间，临时目录建议预留 10 MiB。
 - 仅适配使用 SRBX1、get_challenge 和 srun_portal 的兼容深澜 SRun 认证。网关和客户端须使用内网 IPv4。仅支持域名的网关、短信认证、验证码或其他协议不在支持范围内。
-- 这是全新安装包。发现已有其他版本时，安装脚本会停止，保留原配置。1.2.x 及更早版本的加密文件不能直接迁移。正在正常使用旧版时可以继续使用。若决定换版本，请先确认自己掌握账号和密码，旧版卸载会清除其保存的账号。
-- 安装会重启 rpcd，管理网页可能需要重新登录。无需打开公网管理端口。
+## 从 1.3.0 升级
+
+1. 下载并完整解压 **1.3.1**。打开新目录里的 `CampusLink.cmd`，选 **1 Install/Upgrade**。只替换电脑上的助手不会更新路由器。也可以按手动安装步骤执行新版安装脚本。
+2. 看到 `CampusLink 1.3.1 OK` 后，已有加密账号的用户选 **5 Unlock**，输入原解锁密码，再选 **7 Status** 确认自动重连已开启。使用 SSH 时依次运行 `campuslink unlock` 和 `campuslink status`。
+3. 原加密账号、网关、AC ID、后缀和检测设置都会保留。升级会重启服务，内存中的登录历史会清空，LuCI 可能需要重新登录。
+
+**不要先选 9 卸载**，这会删除账号和设置。仅支持原版 1.3.0 ARM64 安装包原地升级。发现其他版本或修改过的旧文件时会停止，请保留旧安装并检查提示。1.2.x 及更早版本的账号文件不兼容。
+
+无需打开公网管理端口。
 
 ## 查询认证参数
 
@@ -37,24 +44,29 @@
 
 完整解压 ZIP，保留 `CampusLink.cmd` 和 `campuslink-arm64.tar.gz` 在同一目录。需要 Windows PowerShell 和 OpenSSH 客户端。双击 `CampusLink.cmd`，在 `OpenWrt router IPv4 address` 输入**路由器管理 IP**，省略协议和路径。`SSH port [22]` 使用默认端口时直接回车。
 
-**首次使用按 1 → 2 → 3 → 4 操作，已安装 1.3.0 且还没配置时从 2 开始。** 每个菜单操作都会重新连接 SSH。首次连接先核实路由器主机指纹。看到 `root@…'s password` 时输入路由器 root 密码，输入时屏幕不显示字符。
+**首次使用按 1 → 2 → 3 → 4 操作，已安装 1.3.1 且还没配置时从 2 开始。** 每个菜单操作都会重新连接 SSH。首次连接先核实路由器主机指纹。看到 `root@…'s password` 时输入路由器 root 密码，输入时屏幕不显示字符。
 
 | 选项 | 用途 | 具体操作 |
 | --- | --- | --- |
-| `1 Install` | 安装 | 等待 `CampusLink 1.3.0 OK`。如提示检测到旧版，先阅读迁移说明 |
+| `1 Install/Upgrade` | 安装或升级 | 等待 `CampusLink 1.3.1 OK`。如提示检测到旧版，先阅读迁移说明 |
 | `2 Configure portal` | 设置认证参数 | 依次填网关、AC ID、后缀，核对后输入大写 `SAVE`。这一步不用填校园网密码 |
-| `3 Check network` | 查询认证状态 | 查看 `code`。已在同一线路登录的用户通常看到 `online` |
+| `3 Check network` | 即时网络检测 | 立即向网关查询认证状态，显示结果和时间，不发起登录 |
 | `4 Set account` | 加密保存并开启 | 依次输入不含后缀的账号、两次校园网密码、两次独立解锁密码。看到 `ENCRYPTED OK` 和 `UNLOCKED` 即完成 |
 | `5 Unlock` / `6 Lock` | 解锁或暂停 | 重启后用 5 输入解锁密码。6 暂停自动重连，保留当前上网会话 |
-| `7 Status` / `8 History` | 查看状态或记录 | 7 查看 `active` 是否为 `true`，8 查看自动登录尝试及结果 |
+| `7 Status` | 运行状态 | 查看版本、网关配置状态、账号是否解锁、自动重连开关、最近检测与时间参数。不会重新检测 |
+| `8 History` | 自动登录历史 | 按时间倒序显示登录尝试、耗时和结果。没有尝试时显示「暂无自动登录记录」，保留条数为 0 时显示「登录记录已关闭」 |
 | `9 Remove` | 卸载 | 确认后删除插件、账号和设置。忘记解锁密码时不要选此项 |
 | `0 Exit` | 退出助手 | 路由器继续运行，电脑可以关机 |
+
+如果校园网已经在线，但插件还没有自动登录过，3 会显示「校园网已认证」，7 可以显示「自动重连已开启」，8 仍会显示「暂无自动登录记录」。日常检测和手动检测都不会产生登录记录。
+
+交互式 SSH 下，`campuslink check`、`campuslink status`、`campuslink history` 默认显示中文，时间末尾标注时区偏移。输出重定向或接入管道时默认返回 JSON。可加 `--text` 或 `--json` 指定格式，例如 `campuslink history --json`。LuCI 的 RPC 接口保持不变。
 
 `Permission denied, please try again` 表示 SSH 登录未通过，请检查路由器账号和密码。看到 `Portal origin` 说明已进入认证参数配置。
 
 ## 手动安装
 
-已用 Windows 助手选 `1 Install` 的用户跳过这一步。其他用户请先解压 ZIP，在解压目录的电脑终端执行以下命令。替换示例端口与路由器 IP。`-O` 表示使用传统 SCP 传输，适合没有 SFTP 服务的 OpenWrt。
+已用 Windows 助手选 `1 Install/Upgrade` 的用户跳过这一步。其他用户请先解压 ZIP，在解压目录的电脑终端执行以下命令。替换示例端口与路由器 IP。`-O` 表示使用传统 SCP 传输，适合没有 SFTP 服务的 OpenWrt。
 
 ```sh
 scp -O -P 22 campuslink-arm64.tar.gz root@192.168.8.1:/tmp/campuslink-arm64.tar.gz
@@ -75,7 +87,7 @@ ssh -p 22 root@192.168.8.1
 )
 ```
 
-看到 `CampusLink 1.3.0 OK` 后，任选 LuCI 或 SSH 完成配置。若已在 SSH 会话中，请从下文 SSH 第 2 步开始。
+升级用户请按上面的升级步骤解锁。首次安装看到 `CampusLink 1.3.1 OK` 后，任选 LuCI 或 SSH 完成配置。若已在 SSH 会话中，请从下文 SSH 第 2 步开始。
 
 ## LuCI 网页配置
 
@@ -88,7 +100,7 @@ LuCI 是 OpenWrt 的网页管理后台。安装插件后重新登录并刷新页
 
 ## 通过 SSH 单独配置
 
-适合已安装 1.3.0、希望全程使用终端的用户。Windows 助手和 LuCI 与下列命令共用同一份配置，选一种方式即可。**每次执行一条命令，等交互提示完成后再执行下一条。**
+适合已安装 1.3.1、希望全程使用终端的用户。Windows 助手和 LuCI 与下列命令共用同一份配置，选一种方式即可。**每次执行一条命令，等交互提示完成后再执行下一条。**
 
 ### 1. 连接 OpenWrt
 
@@ -123,7 +135,7 @@ campuslink configure
 campuslink check
 ```
 
-看返回内容中的 `code`。这一步只查当前状态，不能验证账号、密码或运营商后缀是否正确。
+查看中文检测结果，括号内为状态码。这一步只查当前状态，不能验证账号、密码或运营商后缀是否正确。
 
 | `code` | 含义和下一步 |
 | --- | --- |
@@ -147,7 +159,7 @@ campuslink encrypted-setup
 4. `New unlock phrase` 设置独立的解锁密码，使用 14–128 位可打印 ASCII 字符，可含空格。不要与账号、校园网密码或路由器密码相同。
 5. `Repeat unlock phrase` 再输入一次解锁密码。
 
-看到 `ENCRYPTED OK` 和 `UNLOCKED - auto reconnect ON` 后，运行 `campuslink status`。`"active":true` 表示自动重连已开启，可以退出 SSH。要确认实际登录结果，可在下次自然掉线后运行 `campuslink history` 查看记录。
+看到 `ENCRYPTED OK` 和 `UNLOCKED - auto reconnect ON` 后，运行 `campuslink status`。确认「自动重连」显示「已开启」后，可以退出 SSH。要确认实际登录结果，可在下次自然掉线后运行 `campuslink history` 查看记录。
 
 ### 5. 重启后恢复自动重连
 
